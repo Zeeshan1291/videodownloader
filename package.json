@@ -6,7 +6,8 @@
     "start": "node server.js"
   },
   "dependencies": {
+    "@distube/ytdl-core": "^4.16.12",
     "express": "*",
-    "@distube/ytdl-core": "*"
+    "fluent-ffmpeg": "^2.1.3"
   }
 }

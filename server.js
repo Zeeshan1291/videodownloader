@@ -1,5 +1,5 @@
 const express = require('express');
-const ytdl = require('@distube/ytdl-core');
+const { exec, spawn } = require('child_process');
 const app = express();
 
 app.use(express.json());
@@ -13,53 +13,71 @@ app.get('/', (req, res) => {
 app.post('/info', async (req, res) => {
   try {
     const { url } = req.body;
-    if (!ytdl.validateURL(url)) return res.json({ error: 'Invalid URL!' });
-    const info = await ytdl.getInfo(url);
-    const formats = info.formats
-      .filter(f => f.hasVideo && f.hasAudio)
-      .map(f => ({
-        quality: f.qualityLabel,
-        itag: f.itag,
-        container: f.container,
-        size: f.contentLength ? (f.contentLength / 1024 / 1024).toFixed(1) + ' MB' : 'Unknown'
-      }))
-      .filter(f => f.quality)
-      .slice(0, 6);
-    res.json({
-      success: true,
-      title: info.videoDetails.title,
-      thumbnail: info.videoDetails.thumbnails.slice(-1)[0].url,
-      channel: info.videoDetails.author.name,
-      duration: Math.floor(info.videoDetails.lengthSeconds / 60) + ':' + (info.videoDetails.lengthSeconds % 60).toString().padStart(2,'0'),
-      formats
+    exec(`yt-dlp -J "${url}"`, { maxBuffer: 10*1024*1024 }, (err, stdout) => {
+      if (err) return res.json({ error: 'Video nahi mili!' });
+      const info = JSON.parse(stdout);
+      
+      const qualities = [
+        { label: '1080p', height: 1080 },
+        { label: '720p', height: 720 },
+        { label: '480p', height: 480 },
+        { label: '360p', height: 360 },
+      ];
+
+      const formats = qualities
+        .filter(q => info.formats && info.formats.some(f => f.height === q.height && f.vcodec && f.vcodec.includes('avc')))
+        .map(q => ({ quality: q.label, format_id: `bestvideo[height=${q.height}][vcodec^=avc]+bestaudio/best[height<=${q.height}]`, size: '~' }));
+
+      if (formats.length === 0) {
+        formats.push({ quality: '360p', format_id: 'best[height<=360]', size: '~' });
+        formats.push({ quality: '480p', format_id: 'best[height<=480]', size: '~' });
+        formats.push({ quality: '720p', format_id: 'best[height<=720]', size: '~' });
+      }
+
+      res.json({
+        success: true,
+        title: info.title,
+        thumbnail: info.thumbnail,
+        channel: info.uploader || '',
+        duration: Math.floor((info.duration||0)/60)+':'+(((info.duration||0)%60)).toString().padStart(2,'0'),
+        formats
+      });
     });
   } catch(e) {
-    res.json({ error: 'Video nahi mili!' });
+    res.json({ error: 'Error: ' + e.message });
   }
 });
 
-app.get('/download', async (req, res) => {
-  try {
-    const { url, itag, title } = req.query;
-    const safeTitle = (title || 'video').replace(/[^\w\s]/gi, '').substring(0,50);
-    res.header('Content-Disposition', `attachment; filename="${safeTitle}.mp4"`);
-    res.header('Content-Type', 'video/mp4');
-    ytdl(url, { quality: itag }).pipe(res);
-  } catch(e) {
-    res.status(500).send('Download failed!');
-  }
+app.get('/download', (req, res) => {
+  const { url, format_id, title } = req.query;
+  const safeTitle = (title||'video').replace(/[^\w\s]/gi,'').substring(0,40);
+  res.header('Content-Disposition', `attachment; filename="${safeTitle}.mp4"`);
+  res.header('Content-Type', 'video/mp4');
+  const proc = spawn('yt-dlp', [
+    '-f', format_id || 'best[height<=720]',
+    '--merge-output-format', 'mp4',
+    '-o', '-',
+    url
+  ]);
+  proc.stdout.pipe(res);
+  proc.stderr.on('data', d => console.log(d.toString()));
+  proc.on('error', e => console.log(e));
 });
 
-app.get('/audio', async (req, res) => {
-  try {
-    const { url, title } = req.query;
-    const safeTitle = (title || 'audio').replace(/[^\w\s]/gi, '').substring(0,50);
-    res.header('Content-Disposition', `attachment; filename="${safeTitle}.mp3"`);
-    res.header('Content-Type', 'audio/mpeg');
-    ytdl(url, { filter: 'audioonly', quality: 'highestaudio' }).pipe(res);
-  } catch(e) {
-    res.status(500).send('Download failed!');
-  }
+app.get('/audio', (req, res) => {
+  const { url, title } = req.query;
+  const safeTitle = (title||'audio').replace(/[^\w\s]/gi,'').substring(0,40);
+  res.header('Content-Disposition', `attachment; filename="${safeTitle}.mp3"`);
+  res.header('Content-Type', 'audio/mpeg');
+  const proc = spawn('yt-dlp', [
+    '-f', 'bestaudio',
+    '--extract-audio',
+    '--audio-format', 'mp3',
+    '-o', '-',
+    url
+  ]);
+  proc.stdout.pipe(res);
+  proc.stderr.on('data', d => console.log(d.toString()));
 });
 
-app.listen(8080, () => console.log('✅ Server running on port 8080'));
+app.listen(process.env.PORT||8080, ()=>console.log('✅ Server running!'));
