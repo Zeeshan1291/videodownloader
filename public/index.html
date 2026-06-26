@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>VideoDown - Free Video Downloader</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="YouTube TikTok Facebook videos free download karo 480p 720p 1080p HD">
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; font-family:'Poppins',Arial,sans-serif; }
+    body { background:linear-gradient(135deg,#0f0c29,#302b63,#24243e); min-height:100vh; padding:20px; }
+    .header { text-align:center; padding:30px 0 20px; }
+    .logo { font-size:40px; margin-bottom:8px; }
+    .site-name { font-size:28px; font-weight:800; color:white; }
+    .tagline { color:#a78bfa; font-size:13px; margin-top:5px; }
+    .platforms { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:15px 0; }
+    .platform { padding:5px 14px; border-radius:20px; font-size:12px; font-weight:700; }
+    .yt { background:#ff0000; color:white; }
+    .tt { background:#000; color:#69C9D0; border:1px solid #69C9D0; }
+    .fb { background:#1877f2; color:white; }
+    .ig { background:linear-gradient(45deg,#f09433,#dc2743,#bc1888); color:white; }
+    .card { background:rgba(255,255,255,0.07); border-radius:24px; padding:28px; max-width:500px; margin:0 auto; border:1px solid rgba(255,255,255,0.1); }
+    .input-wrap { display:flex; gap:10px; margin-bottom:20px; }
+    .url-input { flex:1; padding:15px 18px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.2); border-radius:14px; color:white; font-size:14px; outline:none; }
+    .url-input::placeholder { color:rgba(255,255,255,0.4); }
+    .btn-search { padding:15px 20px; background:linear-gradient(90deg,#6a11cb,#2575fc); color:white; border:none; border-radius:14px; font-size:14px; font-weight:700; cursor:pointer; white-space:nowrap; }
+    .loading { text-align:center; color:#a78bfa; padding:20px; display:none; }
+    .error { background:rgba(220,53,69,0.2); color:#ff6b6b; padding:12px; border-radius:12px; margin-top:10px; text-align:center; display:none; }
+    .result { display:none; margin-top:10px; }
+    .video-info { display:flex; gap:12px; margin-bottom:20px; align-items:flex-start; }
+    .thumb { width:120px; height:80px; border-radius:10px; object-fit:cover; flex-shrink:0; }
+    .video-title { color:white; font-size:14px; font-weight:600; margin-bottom:4px; }
+    .video-meta { color:#a78bfa; font-size:12px; }
+    .quality-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:15px; }
+    .quality-btn { padding:12px; border-radius:12px; border:none; cursor:pointer; font-weight:700; font-size:13px; transition:0.2s; }
+    .quality-btn:hover { transform:translateY(-2px); }
+    .q-1080 { background:linear-gradient(90deg,#f093fb,#f5576c); color:white; }
+    .q-720 { background:linear-gradient(90deg,#4facfe,#00f2fe); color:white; }
+    .q-480 { background:linear-gradient(90deg,#43e97b,#38f9d7); color:#000; }
+    .q-360 { background:linear-gradient(90deg,#fa709a,#fee140); color:#000; }
+    .q-audio { background:linear-gradient(90deg,#a18cd1,#fbc2eb); color:#000; }
+    .q-other { background:rgba(255,255,255,0.1); color:white; border:1px solid rgba(255,255,255,0.2); }
+    .divider { text-align:center; color:rgba(255,255,255,0.3); font-size:12px; margin:10px 0; }
+    .audio-btn { width:100%; padding:13px; background:linear-gradient(90deg,#11998e,#38ef7d); color:#000; border:none; border-radius:14px; font-size:14px; font-weight:700; cursor:pointer; }
+    .how-to { max-width:500px; margin:20px auto; }
+    .how-to h3 { color:white; font-size:16px; margin-bottom:12px; text-align:center; }
+    .step { background:rgba(255,255,255,0.05); border-radius:12px; padding:12px 16px; margin-bottom:8px; display:flex; align-items:center; gap:12px; }
+    .step-num { width:28px; height:28px; border-radius:50%; background:linear-gradient(90deg,#6a11cb,#2575fc); display:flex; align-items:center; justify-content:center; color:white; font-weight:700; font-size:13px; flex-shrink:0; }
+    .step-text { color:rgba(255,255,255,0.8); font-size:13px; }
+    .footer { text-align:center; color:rgba(255,255,255,0.3); font-size:12px; margin-top:30px; padding-bottom:20px; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">📥</div>
+  <div class="site-name">VideoDown</div>
+  <div class="tagline">Free Video Downloader - No Login Required!</div>
+  <div class="platforms">
+    <span class="platform yt">▶️ YouTube</span>
+    <span class="platform tt">🎵 TikTok</span>
+    <span class="platform fb">👍 Facebook</span>
+    <span class="platform ig">📸 Instagram</span>
+  </div>
+</div>
+
+<div class="card">
+  <div class="input-wrap">
+    <input type="text" class="url-input" id="urlInput" placeholder="Video ka link paste karo...">
+    <button class="btn-search" onclick="getInfo()">🔍 Search</button>
+  </div>
+
+  <div class="loading" id="loading">⏳ Video dhundh raha hai...</div>
+  <div class="error" id="error"></div>
+
+  <div class="result" id="result">
+    <div class="video-info">
+      <img id="thumb" class="thumb" src="" alt="">
+      <div>
+        <div class="video-title" id="videoTitle"></div>
+        <div class="video-meta" id="videoMeta"></div>
+      </div>
+    </div>
+
+    <div class="quality-grid" id="qualityGrid"></div>
+
+    <div class="divider">— Ya —</div>
+    <button class="audio-btn" id="audioBtn">🎵 Download Audio Only (MP3)</button>
+  </div>
+</div>
+
+<div class="how-to">
+  <h3>📖 Kaise Use Karein?</h3>
+  <div class="step">
+    <div class="step-num">1</div>
+    <div class="step-text">YouTube, TikTok, Facebook ya Instagram se video ka link copy karo</div>
+  </div>
+  <div class="step">
+    <div class="step-num">2</div>
+    <div class="step-text">Upar box mein link paste karo aur Search button dabao</div>
+  </div>
+  <div class="step">
+    <div class="step-num">3</div>
+    <div class="step-text">Apni pasand ki quality select karo - 480p, 720p, 1080p HD</div>
+  </div>
+  <div class="step">
+    <div class="step-num">4</div>
+    <div class="step-text">Download button dabao - video phone mein save ho jayegi!</div>
+  </div>
+</div>
+
+<div class="footer">
+  © 2024 VideoDown - Free & Fast Video Downloader
+</div>
+
+<script>
+let currentUrl = '';
+let currentTitle = '';
+
+const qualityColors = {
+  '1080p': 'q-1080',
+  '720p': 'q-720', 
+  '480p': 'q-480',
+  '360p': 'q-360',
+};
+
+async function getInfo() {
+  const url = document.getElementById('urlInput').value.trim();
+  if (!url) { showError('Link paste karo!'); return; }
+  
+  currentUrl = url;
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('result').style.display = 'none';
+  document.getElementById('error').style.display = 'none';
+
+  try {
+    const res = await fetch('/info', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url })
+    });
+    const data = await res.json();
+    document.getElementById('loading').style.display = 'none';
+
+    if (data.error) { showError(data.error); return; }
+
+    currentTitle = data.title;
+    document.getElementById('thumb').src = data.thumbnail;
+    document.getElementById('videoTitle').textContent = data.title.substring(0,60) + (data.title.length > 60 ? '...' : '');
+    document.getElementById('videoMeta').textContent = '👤 ' + data.channel + ' • ⏱️ ' + data.duration;
+
+    const grid = document.getElementById('qualityGrid');
+    grid.innerHTML = '';
+    
+    if (data.formats && data.formats.length > 0) {
+      data.formats.forEach(f => {
+        const colorClass = qualityColors[f.quality] || 'q-other';
+        const btn = document.createElement('button');
+        btn.className = 'quality-btn ' + colorClass;
+        btn.innerHTML = `📥 ${f.quality}<br><small>${f.size}</small>`;
+        btn.onclick = () => downloadVideo(f.itag);
+        grid.appendChild(btn);
+      });
+    } else {
+      grid.innerHTML = '<button class="quality-btn q-720" onclick="downloadVideo(\'highest\')">📥 Best Quality</button>';
+    }
+
+    document.getElementById('audioBtn').onclick = () => {
+      window.location.href = `/audio?url=${encodeURIComponent(currentUrl)}&title=${encodeURIComponent(currentTitle)}`;
+    };
+
+    document.getElementById('result').style.display = 'block';
+  } catch(e) {
+    document.getElementById('loading').style.display = 'none';
+    showError('Kuch galat hua! Dobara try karo.');
+  }
+}
+
+function downloadVideo(itag) {
+  window.location.href = `/download?url=${encodeURIComponent(currentUrl)}&itag=${itag}&title=${encodeURIComponent(currentTitle)}`;
+}
+
+function showError(msg) {
+  const el = document.getElementById('error');
+  el.textContent = '❌ ' + msg;
+  el.style.display = 'block';
+}
+
+document.getElementById('urlInput').addEventListener('keypress', e => {
+  if (e.key === 'Enter') getInfo();
+});
+</script>
+</body>
+</html>
